@@ -1,26 +1,31 @@
 #!/usr/bin/env bash
+tmp=/tmp/cliphist-thumbs
 
-# Custom rofi clipboard mode with support for images
-# TODO: Figure out how to remove entry number
-# Taken from https://github.com/sentriz/cliphist/blob/master/contrib/cliphist-rofi-img
-
-tmp_dir="/tmp/cliphist"
-rm -rf "$tmp_dir"
-
+# When an entry is selected, rofi calls this script with it as $1
 if [[ -n "$1" ]]; then
-    cliphist decode <<<"$1" | wl-copy
+    cliphist decode <<<"$1" | wl-copy >/dev/null 2>&1
     exit
 fi
 
-mkdir -p "$tmp_dir"
+mkdir -p "$tmp"
 
-read -r -d '' prog <<EOF
-/^[0-9]+\s<meta http-equiv=/ { next }
-match(\$0, /^([0-9]+)\s(\[\[\s)?binary.*(jpg|jpeg|png|bmp)/, grp) {
-    system("echo " grp[1] "\\\\\t | cliphist decode >$tmp_dir/"grp[1]"."grp[3])
-    print \$0"\0icon\x1f$tmp_dir/"grp[1]"."grp[3]
-    next
-}
-1
-EOF
-cliphist list | gawk "$prog"
+# Drop thumbnails older than a day so /tmp doesn't grow forever
+find "$tmp" -type f -mtime +1 -delete 2>/dev/null
+
+cliphist list | while IFS= read -r line; do
+    id="${line%%$'\t'*}"
+    body="${line#*$'\t'}"
+
+    # Only treat real image entries as images (not text that happens to say "png")
+    if [[ "$body" == "[[ binary data"* && "$body" =~ (png|jpe?g|bmp) ]]; then
+        f="$tmp/$id.${BASH_REMATCH[1]}"
+        if [[ ! -s "$f" ]]; then
+            cliphist decode "$id" > "$f" 2>/dev/null || rm -f "$f"
+        fi
+        if [[ -s "$f" ]]; then
+            printf '%s\0icon\x1f%s\n' "$line" "$f"
+            continue
+        fi
+    fi
+    printf '%s\n' "$line"
+done

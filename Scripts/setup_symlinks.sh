@@ -1,30 +1,38 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Sets up the links from pywal's generated templates to their appropriate directories.
+# Safe to run multiple times: existing links are replaced, missing folders are created.
 
-config_dir="${HOME}/.config/rofi"
+WAL="${HOME}/.cache/wal"
 
-if [ ! -d "${config_dir}" ] ; then
-	mkdir -p "${config_dir}"
-fi
+# link <source file in the wal cache> <destination path>
+link() {
+	local src="$1" dest="$2"
+	if [[ ! -e "$src" ]]; then
+		echo "Skipping (not generated yet): $src"
+		return
+	fi
+	mkdir -p "$(dirname "$dest")"
+	ln -sfn "$src" "$dest" && echo "Linked: $dest"
+}
 
 # Rofi
-ln -s ~/.cache/wal/rofi-colors.rasi ~/.config/rofi/colors.rasi
-ln -s ~/.cache/wal/rofi-simple-config.rasi ~/.config/rofi/simple-config.rasi
-ln -s ~/.cache/wal/rofi-powermenu-config.rasi ~/.config/rofi/powermenu-config.rasi
-ln -s ~/.cache/wal/rofi-launcher-config.rasi ~/.config/rofi/launcher-config.rasi
-ln -s ~/.cache/wal/rofi-wallpaper-sel.rasi ~/.config/rofi/wallpaper-sel-config.rasi
+link "$WAL/rofi-colors.rasi"           "$HOME/.config/rofi/colors.rasi"
+link "$WAL/rofi-simple-config.rasi"    "$HOME/.config/rofi/simple-config.rasi"
+link "$WAL/rofi-powermenu-config.rasi" "$HOME/.config/rofi/powermenu-config.rasi"
+link "$WAL/rofi-launcher-config.rasi"  "$HOME/.config/rofi/launcher-config.rasi"
+link "$WAL/rofi-wallpaper-sel.rasi"    "$HOME/.config/rofi/wallpaper-sel-config.rasi"
 
 # Obsidian theme
-ln -s ~/.cache/wal/obsidian_template.css ~/Documents/Obsidian/Meditations/.obsidian/themes/Pywal/theme.css
+link "$WAL/obsidian_template.css" "$HOME/Documents/Obsidian/Meditations/.obsidian/themes/Pywal/theme.css"
 
 # Calibre theme
-ln -s ~/.cache/wal/pywal.calibre-palette ~/.config/calibre/palettes/pywal.calibre-palette
+link "$WAL/pywal.calibre-palette" "$HOME/.config/calibre/palettes/pywal.calibre-palette"
 
 # Heroic launcher theme
-ln -s ~/.cache/wal/heroic-launcher.css ~/.config/heroic/themes/
+link "$WAL/heroic-launcher.css" "$HOME/.config/heroic/themes/heroic-launcher.css"
 
 # Stremio theme
-ln ~/.cache/wal/liquid-glass.theme.css ~/.config/stremio-enhanced/themes/liquid-glass.theme.css
+link "$WAL/liquid-glass.theme.css" "$HOME/.config/stremio-enhanced/themes/liquid-glass.theme.css"
 
 # Sioyek theme
-ln -s ~/.cache/wal/prefs_user.config ~/.config/sioyek/prefs_user.config
+link "$WAL/prefs_user.config" "$HOME/.config/sioyek/prefs_user.config"
